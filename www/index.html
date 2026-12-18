@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f5f55">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<title>رحلة التجويد</title>
+<style>
+:root{--bg:#eef5f3;--ink:#12332f;--pri:#0f5f55;--pri2:#d6ece7;--gold:#e2a526;--card:#fff;--bad:#b4472f;--ok:#1f8a4c}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1f1d;--ink:#e6f2ef;--pri:#58c4b2;--pri2:#173a36;--gold:#f0bd4a;--card:#162b28;--bad:#f08a70;--ok:#5fd38d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:21px/1.9 system-ui,"Segoe UI",Tahoma,sans-serif}
+.q,.ar{font-family:"Amiri","Noto Naskh Arabic","Traditional Arabic","Geeza Pro",serif}
+main{max-width:640px;margin:0 auto;padding:16px 16px 60px}
+h1{font-size:30px;margin:8px 0}h2{font-size:24px;margin:18px 0 6px}
+.card{background:var(--card);border-radius:20px;padding:18px;margin:14px 0}
+.guide{display:flex;gap:12px;align-items:flex-start}
+.av{flex:none;width:52px;height:52px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;font-weight:700}
+.bubble{background:var(--pri2);border-radius:18px;padding:10px 16px;flex:1}
+button{font:inherit;min-height:58px;border:0;border-radius:16px;padding:8px 20px;background:var(--pri);color:#fff;cursor:pointer;width:100%;margin:6px 0}
+button:focus-visible{outline:4px solid var(--gold)}
+button.alt{background:var(--pri2);color:var(--ink)}
+button.opt{background:var(--card);color:var(--ink);border:2px solid var(--pri2);text-align:right}
+button.opt.no{border-color:var(--bad);opacity:.6}
+button.opt.yes{border-color:var(--ok);background:var(--pri2)}
+button[disabled]{opacity:.45}
+.lvl{display:flex;justify-content:space-between;align-items:center}
+.stars{color:var(--gold);letter-spacing:3px}
+.ex{display:flex;align-items:center;gap:10px;background:var(--pri2);border-radius:14px;padding:6px 14px;margin:8px 0}
+.ex .q{font-size:30px;flex:1}
+.ex button{width:auto;min-height:48px;margin:0;padding:4px 14px}
+.bar{height:10px;background:var(--pri2);border-radius:9px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--gold)}
+#tb{background:var(--bad);transition:width 1s linear}
+.msg{padding:10px 14px;border-radius:14px;margin:8px 0}.msg.ok{background:var(--pri2)}.msg.no{border:2px dashed var(--bad)}
+.k{font-weight:700;color:var(--pri)}small{opacity:.75}
+@media (prefers-reduced-motion:reduce){#tb{transition:none}}
+</style>
+</head>
+<body><main id="app"></main>
+<script src="data.js"></script>
+<script>
+const app=document.getElementById('app'),$=id=>document.getElementById(id),DAY=864e5,IV=[1,3,7];
+let S={};try{S=JSON.parse(localStorage.getItem('tj2')||'{}')}catch(e){}
+S.done=S.done||{};S.pts=S.pts||0;S.mist=S.mist||{};S.days=S.days||[];
+S.set=Object.assign({timer:false,t:30,rec:'husary',fem:false},S.set);
+const save=()=>{try{localStorage.setItem('tj2',JSON.stringify(S))}catch(e){}};
+const H=h=>{app.innerHTML=h.replace(/\{([^|}]+)\|([^}]+)\}/g,(a,m,f)=>S.set.fem?f:m);scrollTo(0,0)};
+const shuf=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
+const star=n=>'★'.repeat(n)+'☆'.repeat(3-n);
+const LV=[],Q={};
+SECS.forEach((s,i)=>s.L.forEach((l,j)=>{LV.push({i,j,k:i+'.'+j,l});l.q.forEach((q,k)=>{const id=i+'.'+j+'.'+k;Q[id]={id,q:q[0],a:q[1],o:[q[1],...q[2]],w:q[3],ex:q[4]}})}));
+const open=n=>n==0||S.done[LV[n-1].k]!=null;
+const stage=()=>[[700,'تميّز'],[300,'إتقان'],[100,'على الطريق'],[0,'بداية الطريق']].find(x=>S.pts>=x[0])[1];
+const dayN=()=>{const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
+const exH=x=>`<div class=ex><span class="q ar">${x[0]}</span><button class=alt aria-label="استماع" onclick='say(${JSON.stringify(x[0])},"${x[1]}","${x[2]||''}")'>🔊</button></div>`;
+let A,mr,ch=[];
+function say(t,id,ref){const r=S.set.rec;let n=0;const f=()=>{if(n++)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ar-SA';u.rate=.7;speechSynthesis.speak(u)}catch(e){}};
+ if(r=='dev'||!ref)return f();if(A)A.pause();A=new Audio('audio/'+r+'/'+id+'.mp3');A.onerror=f;A.play().catch(f)}
+async function rec(b){if(mr&&mr.state=='recording'){mr.stop();return}
+ try{const s=await navigator.mediaDevices.getUserMedia({audio:true});mr=new MediaRecorder(s);ch=[];mr.ondataavailable=e=>ch.push(e.data);
+ mr.onstop=()=>{s.getTracks().forEach(t=>t.stop());b.textContent='🎙 سجّل صوتك';new Audio(URL.createObjectURL(new Blob(ch))).play()};mr.start();b.textContent='⏹ إيقاف التسجيل'}
+ catch(e){alert('تعذّر تشغيل الميكروفون. اسمح للتطبيق باستخدامه من إعدادات الجهاز.')}}
+function welcome(){H(`<h1>أهلاً بك في رحلة التجويد</h1><div class=card><p>اكتب اسمك:</p><input id=nm style="font:inherit;width:100%;padding:10px;border-radius:12px;border:2px solid var(--pri2)"><button onclick=go(0)>أنا طالب</button><button class=alt onclick=go(1)>أنا طالبة</button></div>`)}
+function go(f){S.name=$('nm').value.trim();S.set.fem=!!f;save();home()}
+function home(){const due=Object.values(S.mist).filter(m=>m.d<=Date.now()).length;
+ H(`<h1>رحلة التجويد</h1><div class=card><div class=guide><div class=av>نور</div><div class=bubble>أهلاً ${S.name||''}. مرحلتك: <b>${stage()}</b> · النقاط: <b>${S.pts}</b> · أيام التدريب: <b>${S.days.length}</b></div></div></div>
+ <button onclick=daily()>⚡ تحدي اليوم ${S.days.includes(dayN())?'✔':''}</button>${due?`<button class=alt onclick=mist()>📒 كراسة الأخطاء (${due} للمراجعة)</button>`:''}
+ ${SECS.map((s,i)=>`<h2>${s.ic} ${s.n}</h2>`+LV.filter(v=>v.i==i).map(v=>{const n=LV.indexOf(v);return `<button class="opt lvl" ${open(n)?'':'disabled'} onclick=start(${n})><span>${v.j+1}. ${v.l.n}</span><span class=stars>${open(n)?star(S.done[v.k]||0):'🔒'}</span></button>`}).join('')).join('')}
+ <button class=alt onclick=sets()>⚙️ الإعدادات</button>`)}
+function sets(){const s=S.set,c=(k,v,t)=>`<button class="opt ${s[k]===v?'yes':''}" onclick="set('${k}',${JSON.stringify(v).replace(/"/g,"'")})">${t}</button>`;
+ H(`<h2>الإعدادات</h2><div class=card><b>المؤقت</b>${c('timer',true,'تشغيل')}${c('timer',false,'إيقاف')}<b>مدة السؤال</b>${[15,30,45].map(x=>c('t',x,x+' ثانية')).join('')}<b>القارئ</b>${c('rec','husary','الشيخ الحصري (المعلّم)')}${c('rec','minshawi','الشيخ المنشاوي')}${c('rec','dev','صوت الجهاز')}<b>صيغة الخطاب</b>${c('fem',false,'طالب')}${c('fem',true,'طالبة')}</div><button class=alt onclick=about()>عن التطبيق والشكر</button><button onclick=home()>رجوع</button>`)}
+function set(k,v){S.set[k]=v;save();sets()}
+function about(){H(`<h2>عن التطبيق</h2><div class=card><p>المحتوى العلمي مأخوذ من مذكرة «أساسيات أحكام التجويد» لـ م. محمود إبراهيم.</p><p>التسجيلات الصوتية: الشيخ محمود خليل الحصري (المعلّم) والشيخ محمد صديق المنشاوي رحمهما الله، من مصادر التلاوات المتاحة على الإنترنت.</p><p><b>تنبيه:</b> التطبيق مساعد للتدريب ولا يغني عن التلقي من معلم متقن.</p></div><button onclick=sets()>رجوع</button>`)}
+let cur,st,Z;
+function start(n){cur=n;st=0;lesson()}
+function lesson(){const v=LV[cur],x=v.l.l[st],last=st==v.l.l.length-1;
+ H(`<div class=bar><i style="width:${st/(v.l.l.length+1)*100}%"></i></div><h2>${x[0]}</h2><div class=card>${x[1]}${x[2].map(exH).join('')}${x[2].length?'<button class=alt onclick=rec(this)>🎙 سجّل صوتك</button><small>استمع إلى الشيخ أولاً، ثم سجّل وقارن.</small>':''}</div>
+ <button onclick="${last?'prep()':'st++;lesson()'}">${last?'ابدأ الاختبار':'التالي'}</button><button class=alt onclick=home()>رجوع</button>`)}
+function prep(){const v=LV[cur];run(Object.keys(Q).filter(id=>id.startsWith(v.k+'.')),{k:'lvl',key:v.k})}
+function seed(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function daily(){const n=dayN(),r=seed(n);run(Object.keys(Q).map(x=>[r(),x]).sort((a,b)=>a[0]-b[0]).slice(0,5).map(x=>x[1]),{k:'daily',n})}
+function mist(){const ids=Object.keys(S.mist).filter(id=>S.mist[id].d<=Date.now()&&Q[id]).slice(0,10);ids.length?run(ids,{k:'mist'}):home()}
+function run(ids,meta){Z={ids:shuf(ids),i:0,first:0,pts:0,meta};ask()}
+function ask(){const q=Q[Z.ids[Z.i]];Z.tried=0;clearInterval(Z.tm);
+ H(`<div class=bar><i style="width:${Z.i/Z.ids.length*100}%"></i></div>${S.set.timer?'<div class=bar><i id=tb style="width:100%"></i></div>':''}<h2>سؤال ${Z.i+1} من ${Z.ids.length}</h2><div class=card><p>${q.q}</p>${q.ex?exH(q.ex):''}</div><div id=o>${shuf(q.o).map(o=>`<button class=opt onclick="pick(this,${JSON.stringify(o).replace(/"/g,'&quot;')})">${o}</button>`).join('')}</div><div id=fb></div>`);
+ if(S.set.timer){Z.left=S.set.t;Z.tm=setInterval(()=>{Z.left--;const b=$('tb');if(b)b.style.width=Z.left/S.set.t*100+'%';if(Z.left<=0){clearInterval(Z.tm);timeout()}},1000)}}
+const nextB=()=>`<button onclick="Z.i++;Z.i<Z.ids.length?ask():fin()">${Z.i<Z.ids.length-1?'السؤال التالي':'النتيجة'}</button>`;
+function lock(a){document.querySelectorAll('#o button').forEach(x=>{x.disabled=true;if(x.textContent==a)x.classList.add('yes')})}
+function wrong1(id){if(!S.mist[id])S.mist[id]={s:0,d:Date.now()+DAY};save()}
+function timeout(){const q=Q[Z.ids[Z.i]];Z.tried=1;wrong1(q.id);lock(q.a);$('fb').innerHTML=`<div class="msg no">انتهى الوقت. الإجابة: <b>${q.a}</b><br>${q.w}</div>`+nextB()}
+function pick(b,o){const q=Q[Z.ids[Z.i]];
+ if(o==q.a){clearInterval(Z.tm);if(!Z.tried){Z.first++;Z.pts+=10;const m=S.mist[q.id];if(m){m.s++;if(m.s>=IV.length)delete S.mist[q.id];else m.d=Date.now()+IV[m.s]*DAY}}else Z.pts+=3;save();
+  lock(q.a);$('fb').innerHTML=`<div class="msg ok">${Z.tried?'أحسنت، وصلت للإجابة.':'ممتاز!'} ${q.w}</div>`+nextB()}
+ else{Z.tried=1;wrong1(q.id);b.classList.add('no');b.disabled=true;$('fb').innerHTML='<div class="msg no">ليست هذه. جرّب مرة أخرى، ولا مشكلة في الخطأ.</div>'}}
+function fin(){clearInterval(Z.tm);const n=Z.ids.length,r=Z.first/n,s3=r==1?3:r>=.6?2:1,m=Z.meta;
+ if(m.k=='lvl')S.done[m.key]=Math.max(S.done[m.key]||0,s3);
+ if(m.k=='daily'&&!S.days.includes(m.n))S.days.push(m.n);
+ S.pts+=Z.pts;save();const nx=m.k=='lvl'&&LV.findIndex(v=>v.k==m.key)+1;
+ H(`<h1 class=stars>${star(s3)}</h1><div class=card><div class=guide><div class=av>نور</div><div class=bubble>${s3==3?'ما شاء الله! كل الإجابات صحيحة من أول مرة.':'أحسنت! المهم أنك أكملت، وتقدر تعيد المستوى متى شئت.'}<br>صحيح من أول مرة: <b>${Z.first}</b> من ${n} · نقاطك: <b>+${Z.pts}</b></div></div></div>${nx&&nx<LV.length?`<button onclick=start(${nx})>المستوى التالي</button>`:''}<button class=alt onclick=home()>الصفحة الرئيسية</button>`)}
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>0);
+S.name!==undefined?home():welcome();
+</script>
+</body></html>
